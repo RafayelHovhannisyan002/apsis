@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <title>Apsis · Interplanetary flight planner</title>
+  <meta name="description" content="Find a low-cost transfer to Mars, Venus or Jupiter. Fly the orbit and see how a tiny velocity error changes the encounter.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 48 40" width="46" height="40" fill="none">
+        <circle cx="24" cy="20" r="14" fill="currentColor"/>
+        <ellipse cx="24" cy="20" rx="25" ry="6" transform="rotate(-34 24 20)" stroke="#0a0c10" stroke-width="4"/>
+        <ellipse cx="24" cy="20" rx="25" ry="6" transform="rotate(-34 24 20)" stroke="currentColor" stroke-width="1.8"/>
+      </svg>APSIS
+    </div>
+    <span class="subtitle">Interplanetary flight planner</span>
+    <nav>
+      <button id="about" class="plain"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.4"/></svg><span>How it works</span></button>
+      <button id="share" aria-label="Copy flight link" title="Copy flight link"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></svg></button>
+      <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export<span>&nbsp;CSV</span></button>
+    </nav>
+  </header>
+  <main>
+    <section id="space" aria-label="Orbit simulation">
+      <canvas id="scene" aria-label="Heliocentric orbit view. Drag to rotate, scroll to zoom. Planet sizes enlarged."></canvas>
+      <div class="heading">
+        <h1>Earth <svg viewBox="0 0 36 24"><path d="M1 12h33m-11-10 11 10-11 10"/></svg> <span id="target">Mars</span></h1>
+        <div id="dates"></div>
+      </div>
+      <div class="view">
+        <button id="tilt" title="Toggle perspective"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="1.5"/></svg><span id="angle">3D view</span></button>
+        <button id="reset" aria-label="Reset camera" title="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <div class="zoom">
+        <button id="in" title="Zoom in" aria-label="Zoom in">+</button>
+        <button id="out" title="Zoom out" aria-label="Zoom out">−</button>
+      </div>
+      <div id="scale"></div>
+      <div class="transport">
+        <button id="play" aria-label="Play" title="Play or pause"><svg viewBox="0 0 24 24"><path id="symbol" d="M6 3 21 12 6 21Z"/></svg></button>
+        <div class="time">
+          <div class="row"><span id="day"></span><span id="today"></span></div>
+          <input id="timeline" aria-label="Flight progress" type="range" min="0" max="10000" value="0">
+        </div>
+        <button id="rate" title="Change playback speed">1×</button>
+        <button id="rewind" class="plain" aria-label="Return to launch" title="Return to launch"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a8.6 8.6 0 1 1 .2 7"/></svg></button>
+      </div>
+    </section>
+    <aside>
+      <div class="tabs">
+        <button id="planner" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.5"/><circle cx="14" cy="17" r="2.5"/></svg>Flight plan</button>
+        <button id="experiment" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Drift test</button>
+      </div>
+      <section id="inputs">
+        <h2>Destination</h2>
+        <div id="worlds">
+          <button data-name="Venus"><canvas></canvas>Venus</button>
+          <button data-name="Mars" aria-pressed="true"><canvas></canvas>Mars</button>
+          <button data-name="Jupiter"><canvas></canvas>Jupiter</button>
+        </div>
+        <div class="fields">
+          <label>Launch date<input type="date" id="date" min="2000-01-01" max="2046-12-31" required></label>
+          <label>Flight time<span class="number"><input type="number" id="days" required><span>days</span></span></label>
+        </div>
+        <div class="row window"><h2>Launch window</h2>
+          <div><button class="plain" id="prev" aria-label="Previous window" title="Previous window">‹</button><span id="year"></span><button class="plain" id="next" aria-label="Next window" title="Next window">›</button></div>
+        </div>
+        <div class="map">
+          <div class="yaxis" id="yaxis"></div>
+          <div id="plot">
+            <canvas id="heat" tabindex="0" role="group" aria-label="Launch date versus flight duration. Use arrow keys to adjust by one day, Shift for ten."></canvas>
+            <div id="marker"></div><output id="hint" hidden></output>
+          </div>
+          <div class="xaxis" id="xaxis"></div>
+        </div>
+        <div class="legend">Low Δv <i></i> High Δv</div>
+        <button id="optimize" class="primary"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>Optimize flight</button>
+        <section class="budget">
+          <div class="row"><h2>Velocity budget</h2><strong id="total"></strong></div>
+          <div class="split"><div id="bar"></div></div>
+          <div class="row costs"><span>Departure <b id="depart"></b></span><span>Capture <b id="capture"></b></span></div>
+        </section>
+      </section>
+      <section id="drift" hidden>
+        <h2>How far off course?</h2>
+        <p>Change the spacecraft’s speed as it leaves Earth. See how the gap from its planned position grows over the flight.</p>
+        <div class="row"><label for="error">Initial speed error</label><strong id="delta"></strong></div>
+        <input id="error" type="range" min="-10" max="10" step=".1" value="1">
+        <div class="row ticks"><span>−10 m/s</span><span>0</span><span>+10 m/s</span></div>
+        <div class="presets"><button data-error="0">No error</button><button data-error="1">+1 m/s</button><button data-error="10">+10 m/s</button></div>
+        <div class="result">
+          <small>Offset at scheduled arrival</small>
+          <strong id="offset"></strong>
+          <span id="radii"></span>
+        </div>
+        <canvas id="chart" aria-label="Distance from nominal flight over time in kilometers"></canvas>
+        <div class="row ticks"><span>Launch</span><span id="end"></span></div>
+        <p id="now"></p>
+        <button id="run" class="primary">Replay drift test</button>
+        <p class="note">The chart shows separation at equal times, with solar gravity alone. The orbital view shows the nominal flight. This is a sensitivity test, not a prediction of closest approach.</p>
+      </section>
+    </aside>
+  </main>
+  <dialog id="info">
+    <div class="row"><h2>How Apsis works</h2><button id="close" aria-label="Close">×</button></div>
+    <h3>Catch a moving planet</h3>
+    <p>Pick a planet and select a point on the launch map. Move right for a later departure, up for a longer trip. Bright green means a smaller total velocity change (Δv). Press play to follow the spacecraft. Drag the view to rotate it.</p>
+    <h3>Spend less velocity</h3>
+    <p>Optimize flight searches 8,733 date and duration pairs in the displayed window, then checks nearby days. Each pair uses a prograde, zero-revolution Lambert solution. The result is the best sampled route, not a guaranteed minimum.</p>
+    <p>The budget includes leaving a circular Earth orbit and entering a circular destination orbit. Both are 300 km above the equator, except at Jupiter where we use 10,000 km. Surface launch, landing and plane changes are excluded.</p>
+    <h3>Test a small mistake</h3>
+    <p>Drift test changes the initial speed along the heliocentric velocity vector. Apsis propagates both paths under the Sun’s gravity and measures their separation. Export CSV saves daily positions in J2000 ecliptic coordinates and the speed error in use.</p>
+    <h3>Model limits</h3>
+    <p>Approximate JPL elements use the Earth–Moon barycenter for Earth. The model treats UTC as dynamical time, ignores other bodies during cruise and enlarges planet symbols. Some mathematical transfers are physically impractical. For education only.</p>
+    <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" target="_blank" rel="noopener">JPL orbital elements</a> · <a href="https://ssd.jpl.nasa.gov/astro_par.html" target="_blank" rel="noopener">Constants</a>
+  </dialog>
+  <output id="toast" role="status" hidden></output>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

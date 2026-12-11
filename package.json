@@ -1,0 +1,13 @@
+{
+  "name": "apsis",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Explore interplanetary launch windows and test how small errors change an encounter.",
+  "scripts": {
+    "test": "node --test",
+    "plan": "node cli.js",
+    "bundle": "node scripts/bundle.js"
+  },
+  "engines": { "node": ">=20" }
+}
